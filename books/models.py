@@ -37,3 +37,12 @@ class BookVote(models.Model):
 
     def __str__(self):
         return f'{self.book.title} -- {self.score}'
+
+
+class BookRequest(models.Model):
+    book = models.ForeignKey(Book, on_delete=models.CASCADE, related_name='requests')
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='book_requests')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f'Request for {self.book.title} by {self.user.full_name}'

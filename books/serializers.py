@@ -1,5 +1,6 @@
 from rest_framework import serializers
-from .models import Book, BookShare, BookVote
+from .models import Book, BookShare, BookVote, BookRequest
+from accounts.models import User
 
 
 class BookSerializer(serializers.ModelSerializer):
@@ -61,10 +62,21 @@ class BookVoteSerializer(serializers.ModelSerializer):
         return obj.user.full_name
     
 
-
 class BookVoteCreateSerializer(serializers.Serializer):
     book = serializers.PrimaryKeyRelatedField(queryset=Book.objects.all())
     score = serializers.IntegerField()
 
     def create(self, validated_data):
         return BookVote.objects.create(**validated_data)
+
+
+class BookRequestSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    book = serializers.PrimaryKeyRelatedField(queryset=Book.objects.all())
+    user = serializers.PrimaryKeyRelatedField(queryset=User.objects.all())
+    created_at = serializers.DateTimeField()
+
+    def create(self, validated_data):
+        return BookRequest.objects.create(**validated_data)
+
+

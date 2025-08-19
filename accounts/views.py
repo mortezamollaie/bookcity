@@ -41,3 +41,11 @@ class CheckUserView(APIView):
     def get(self, request, *args, **kwargs):
         user = request.user
         return Response({"user": UserSerializer(user).data}, status=status.HTTP_200_OK)
+    
+
+class LogoutUserView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, *args, **kwargs):
+        request.user.auth_token.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)

@@ -1,11 +1,11 @@
 from django.shortcuts import render
 from rest_framework.views import APIView
-from rest_framework.permissions import IsAdminUser, AllowAny
-from .serializers import AddBookSerializer, BookSerializer, BookShareSerializer, BookVoteSerializer, BookVoteCreateSerializer
+from rest_framework.permissions import IsAdminUser, AllowAny, IsAuthenticated
+from .serializers import AddBookSerializer, BookSerializer, BookShareSerializer, BookVoteSerializer, BookVoteCreateSerializer, BookRequestSerializer
 from rest_framework.response import Response
 from rest_framework.parsers import MultiPartParser, FormParser
 from rest_framework import status
-from .models import Book, BookShare, BookVote
+from .models import Book, BookShare, BookVote, BookRequest
 from django.http import FileResponse
 from django.conf import settings
 import os
@@ -103,3 +103,42 @@ class BookVoteCreateView(APIView):
                 vote = BookVote.objects.create(user=user, **serializer.validated_data)
             return Response(BookVoteSerializer(vote).data, status=status.HTTP_201_CREATED)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+    
+
+class BookRequestCreateView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, *args, **kwargs):
+        user = request.user
+        book_id = kwargs.get('id')
+        book = Book.objects.filter(id=book_id).first()
+        if not book:
+            return Response({"error": "Book not found."}, status=status.HTTP_404_NOT_FOUND)
+        instance = BookRequest.objects.filter(book=book, user=user)
+        if instance.exists():
+            return Response({"error": "Book request already exists."}, status=status.HTTP_400_BAD_REQUEST)
+        request_instance = BookRequest.objects.create(user=user, book=book)
+        return Response({"Response": "Book request created successfully."}, status=status.HTTP_201_CREATED)
+
+class BookRequestListView(APIView):
+    permission_classes = [IsAdminUser]
+
+    def get(self, request, *args, **kwargs):
+        book_requests = BookRequest.objects.all()
+        serializer = BookRequestSerializer(book_requests, many=True)
+        return Response(serializer.data)
+    
+
+class BookRequestAcceptView(APIView):
+    permission_classes = [IsAdminUser]
+
+    def post(self, request, *args, **kwargs):
+        book_request_id = kwargs.get('id')
+        book_request = BookRequest.objects.filter(id=book_request_id).first()
+        if not book_request:
+            return Response({"error": "Book request not found."}, status=status.HTTP_404_NOT_FOUND)
+        book = book_request.book
+        user = book_request.user
+        BookShare.objects.create(book=book, user=user)
+        book_request.delete()
+        return Response({"success": "Book request accepted."}, status=status.HTTP_200_OK)

@@ -4,3 +4,4 @@ drf-spectacular>=0.26
 djangorestframework>=3.14
 djangorestframework-simplejwt>=5.3
 Pillow
+django-cors-headers>=4.7.0
