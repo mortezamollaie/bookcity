@@ -12,7 +12,7 @@ class Book(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     def __str__(self):
-        return f'{self.title} - {self.author}'
+        return f'{self.id} -- {self.title} - {self.author}'
     
 
 
@@ -22,4 +22,4 @@ class BookShare(models.Model):
     shared_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
-        return f'{self.book.title} shared by {self.user.username} on {self.shared_at}'
+        return f'{self.book.title} - shared by: {self.user.full_name} on {self.shared_at}'
