@@ -6,6 +6,7 @@ from rest_framework import status
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework.permissions import AllowAny, IsAuthenticated
 
+
 class UserRegisterView(APIView):
     serializer_class = UserRegisterSerializer
     permission_classes = [AllowAny]
@@ -16,6 +17,7 @@ class UserRegisterView(APIView):
         user = serializer.save()
         return Response({"user": UserSerializer(user).data}, status=status.HTTP_201_CREATED)
     
+
 class UserLoginView(APIView):
     serializer_class = UserLoginSerializer
     permission_classes = [AllowAny]
@@ -38,4 +40,4 @@ class CheckUserView(APIView):
 
     def get(self, request, *args, **kwargs):
         user = request.user
-        return Response({"user": UserSerializer(user).data})
+        return Response({"user": UserSerializer(user).data}, status=status.HTTP_200_OK)
