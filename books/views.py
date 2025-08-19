@@ -1,11 +1,11 @@
 from django.shortcuts import render
 from rest_framework.views import APIView
-from rest_framework.permissions import IsAdminUser
-from .serializers import AddBookSerializer, BookSerializer, BookShareSerializer
+from rest_framework.permissions import IsAdminUser, AllowAny
+from .serializers import AddBookSerializer, BookSerializer, BookShareSerializer, BookVoteSerializer, BookVoteCreateSerializer
 from rest_framework.response import Response
 from rest_framework.parsers import MultiPartParser, FormParser
 from rest_framework import status
-from .models import Book, BookShare
+from .models import Book, BookShare, BookVote
 from django.http import FileResponse
 from django.conf import settings
 import os
@@ -25,7 +25,7 @@ class AddBookView(APIView):
     
 
 class BookListView(APIView):
-    permission_classes = [IsAdminUser]
+    permission_classes = [AllowAny]
 
     def get(self, request, *args, **kwargs):
         books = Book.objects.all()
@@ -86,3 +86,20 @@ class UserSharedBooksView(APIView):
             shared_books = BookShare.objects.all()
             serializer = BookShareSerializer(shared_books, many=True)
         return Response(serializer.data)
+    
+
+class BookVoteCreateView(APIView):
+    serializer_class = BookVoteCreateSerializer
+
+    def post(self, request, *args, **kwargs):
+        user = request.user
+        serializer = self.serializer_class(data=request.data)
+        if serializer.is_valid():
+            vote = BookVote.objects.filter(user=user, book=serializer.validated_data['book']).first()
+            if vote:
+                vote.score = serializer.validated_data['score']
+                vote.save()
+            else:
+                vote = BookVote.objects.create(user=user, **serializer.validated_data)
+            return Response(BookVoteSerializer(vote).data, status=status.HTTP_201_CREATED)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)

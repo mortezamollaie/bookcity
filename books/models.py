@@ -1,5 +1,5 @@
 from django.db import models
-
+from django.db.models import Avg
 from accounts.models import User
 
 class Book(models.Model):
@@ -14,7 +14,11 @@ class Book(models.Model):
     def __str__(self):
         return f'{self.id} -- {self.title} - {self.author}'
     
+    @property
+    def average_score(self):
+        return self.votes.aggregate(avg=Avg('score'))['avg'] or 0
 
+    
 
 class BookShare(models.Model):
     book = models.ForeignKey(Book, on_delete=models.CASCADE, related_name='shares')
@@ -23,3 +27,13 @@ class BookShare(models.Model):
 
     def __str__(self):
         return f'{self.book.title} - shared by: {self.user.full_name} on {self.shared_at}'
+    
+
+class BookVote(models.Model):
+    book = models.ForeignKey(Book, on_delete=models.CASCADE, related_name='votes')
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='votes')
+    score = models.SmallIntegerField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f'{self.book.title} -- {self.score}'
