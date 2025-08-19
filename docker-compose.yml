@@ -1,0 +1,38 @@
+services:
+  db:
+    image: docker.arvancloud.ir/postgres:15
+    environment:
+      POSTGRES_DB: bookcenter_db
+      POSTGRES_USER: bookcenter_user
+      POSTGRES_PASSWORD: bookcenter_pass
+    volumes:
+      - postgres_data:/var/lib/postgresql/data/
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bookcenter_user -d bookcenter_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  web:
+    image: docker.arvancloud.ir/python:3.11-slim
+    command: bash -c "pip install -r requirements.txt && python manage.py migrate && python manage.py runserver 0.0.0.0:8000"
+    volumes:
+      - .:/app
+    working_dir: /app
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      - DEBUG=1
+      - DB_NAME=bookcenter_db
+      - DB_USER=bookcenter_user
+      - DB_PASSWORD=bookcenter_pass
+      - DB_HOST=db
+      - DB_PORT=5432
+
+volumes:
+  postgres_data:
