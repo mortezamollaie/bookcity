@@ -66,12 +66,23 @@ class AccessShareBookView(APIView):
             else:
                 return Response({"detail": "File not found."}, status=status.HTTP_404_NOT_FOUND)
         if user.is_admin:
-            shares = BookShare.objects.filter(id=id)
-            if shares.exists():
-                file_path = os.path.join(settings.MEDIA_ROOT, shares.first().book.file.name)
+            book = Book.objects.filter(id=id)
+            if book.exists():
+                file_path = os.path.join(settings.MEDIA_ROOT, book.first().file.name)
                 if os.path.exists(file_path):
                     return FileResponse(open(file_path, 'rb'), as_attachment=True)
                 else:
                     return Response({"detail": "File not found."}, status=status.HTTP_404_NOT_FOUND)
         return Response({"detail": "Access denied."}, status=status.HTTP_403_FORBIDDEN)
 
+
+class UserSharedBooksView(APIView):
+    def get(self, request, *args, **kwargs):
+        user = request.user
+        if not user.is_admin:
+            shared_books = BookShare.objects.filter(user=user)
+            serializer = BookShareSerializer(shared_books, many=True)
+        if user.is_admin:
+            shared_books = BookShare.objects.all()
+            serializer = BookShareSerializer(shared_books, many=True)
+        return Response(serializer.data)
